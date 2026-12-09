@@ -9,7 +9,10 @@ from s to t, or -1 when t is unreachable from s; s == t answers 0.
 
 Method: group the queries by source and run Dijkstra (heapq) once per
 distinct source, stopping as soon as every target of that source has
-been settled. Exact Python integers throughout: weights run to 10**12
+been settled. One distance table is shared by all sources: each run
+records the nodes it reaches and resets exactly those afterwards, so
+a case with very many sources never pays a fresh length-N table per
+source. Exact Python integers throughout: weights run to 10**12
 and path totals can pass 2**53, so no float is ever used.
 
 Python 3.13 standard library only; no network; no files besides the
@@ -58,6 +61,7 @@ def main():
 
     heappush = heapq.heappush
     heappop = heapq.heappop
+    dist = [INF] * n
 
     for s, qlist in by_source.items():
         targets = {}
@@ -69,7 +73,7 @@ def main():
                 prev.append(i)
         pending = set(targets)
 
-        dist = [INF] * n
+        touched = [s]
         dist[s] = 0
         pq = [(0, s)]
         while pq and pending:
@@ -85,12 +89,17 @@ def main():
             du = d
             for v, w in adj[u]:
                 nd = du + w
-                if nd < dist[v]:
+                dv = dist[v]
+                if nd < dv:
+                    if dv == INF:
+                        touched.append(v)
                     dist[v] = nd
                     heappush(pq, (nd, v))
         for t in pending:
             for i in targets[t]:
                 ans[i] = -1
+        for u in touched:
+            dist[u] = INF
 
     os.makedirs("/output", exist_ok=True)
     with open("/output/" + case_id + ".out", "w") as f:
